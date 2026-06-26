@@ -2,58 +2,50 @@ import streamlit as st
 from google import genai
 from google.genai import types
 
-# 1. Page Config (Wide mode for side-by-side columns)
-st.set_page_config(layout="wide", page_title="AI Code Debugger", page_icon="🤖")
+# 1. Page Configuration (Centered, clean layout for students)
+st.set_page_config(layout="centered", page_title="Student AI Debugger", page_icon="🎓")
 
-st.title("🤖 Smart AI Code Debugger")
-st.caption("Paste your buggy code on the left, and let AI automatically fix it on the right.")
+st.title("🎓 Student AI Code Debugger")
+st.write("Paste your broken code below, and the AI will fix it and explain the errors instantly!")
 st.markdown("---")
 
-# 2. Sidebar Settings
-st.sidebar.header("⚙️ Configuration")
-language = st.sidebar.selectbox(
-    "Select Programming Language", 
+# 2. Simple Language Dropdown
+language = st.selectbox(
+    "Select Programming Language:", 
     ["Python", "JavaScript", "Java", "C++", "C#", "HTML/CSS", "SQL"]
 )
 
-# Sidebar instructions to add the API key safely
-api_key = st.sidebar.text_input("Enter Gemini API Key", type="password")
+# 3. Code Input Area
+user_code = st.text_area(
+    "❌ Paste your buggy code here:", 
+    height=250, 
+    placeholder=f"# Paste your broken {language} code here..."
+)
 
-# 3. Side-by-Side Layout
-col1, col2 = st.columns(2)
+debug_button = st.button("Fix My Code ✨", use_container_width=True)
 
-with col1:
-    st.subheader("❌ Buggy Code")
-    user_code = st.text_area(
-        "Paste your code here:", 
-        height=400, 
-        placeholder=f"// Paste your broken {language} code here..."
-    )
-    debug_button = st.button("Fix Code 🚀", use_container_width=True)
+st.markdown("---")
 
-with col2:
-    st.subheader("✅ Debugged Code")
-    
-    if debug_button:
-        if not api_key:
-            st.error("⚠️ Please enter your Gemini API Key in the sidebar to proceed.")
-        elif not user_code.strip():
-            st.warning("⚠️ Please paste some code to debug first.")
+# 4. Action and Output Layout (All flowing downwards)
+if debug_button:
+    if not user_code.strip():
+        st.warning("⚠️ Please paste some code first!")
+    else:
+        # Securely pull the hidden API key from Streamlit's backend settings
+        if "GEMINI_API_KEY" not in st.secrets:
+            st.error("⚠️ System Error: API Key is missing from application secrets.")
         else:
-            with st.spinner("AI is analyzing and fixing your code..."):
+            with st.spinner("Analyzing your code and fixing bugs..."):
                 try:
-                    # Initialize the Gemini Client with the provided key
-                    client = genai.Client(api_key=api_key)
+                    # Initialize client with hidden key
+                    client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
                     
-                    # Construct a clear prompt for the AI
                     system_instruction = (
-                        f"You are an expert AI software engineer. The user will provide {language} code that contains bugs. "
-                        "Your job is to fix all bugs, optimize the code, and return exactly two things:\n"
-                        "1. The corrected code block wrapped inside clean markdown triple backticks.\n"
-                        "2. A brief, bulleted explanation of what bugs were found and how you fixed them."
+                        f"You are a friendly, helpful computer science teacher. The student will give you {language} code with bugs. "
+                        "First, provide ONLY the clean, fully corrected code block inside markdown triple backticks. "
+                        "Second, provide a section titled '📝 What went wrong & how to fix it:' written in simple, encouraging, student-friendly language."
                     )
                     
-                    # Call the Gemini model
                     response = client.models.generate_content(
                         model='gemini-2.5-flash',
                         contents=user_code,
@@ -63,11 +55,11 @@ with col2:
                         )
                     )
                     
-                    # Display the AI's response in the right column
-                    st.success("Bugs resolved successfully!")
+                    # Split the response to display the fixed code first, then the explanation below it
+                    st.success("🎉 Code Fixed! Check the results below:")
                     st.markdown(response.text)
                     
                 except Exception as e:
                     st.error(f"An error occurred: {e}")
-    else:
-        st.info("Your clean code and bug explanations will appear here once you hit 'Fix Code'.")
+else:
+    st.info("💡 Click 'Fix My Code' to see the corrected version and explanations pop up right here.")
